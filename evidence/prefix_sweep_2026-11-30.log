@@ -1,0 +1,41 @@
+=== i008 18 2 2000 forward 2026-11-30T09:32:41Z ===
+plen=1: tried=18 hitsThisLen=0 best=- wall=9.2s
+plen=2: tried=288 hitsThisLen=0 best=- wall=107.0s
+{"id":"i008","mode":"forward","target":18,"baseLen":19,"minPLen":1,"maxPLen":2,"budget":2000,"tried":288,"hits":0,"bestLen":null,"best":null,"bestPrefix":null,"wallSec":107,"probeBound":576000}
+=== i008 18 3 200 forward 3 2026-11-30T09:34:30Z ===
+  HIT plen=3 prefix=[R' B L'] rest=[B2 D L2 U L2 F2 D' L F U2 B' D2 R U' L2] total=18 (tried=1320, 133s)
+plen=3: tried=4050 hitsThisLen=1 best=18 wall=281.2s
+{"id":"i008","mode":"forward","target":18,"baseLen":19,"minPLen":3,"maxPLen":3,"budget":200,"tried":4050,"hits":1,"bestLen":18,"best":"R' B L' B2 D L2 U L2 F2 D' L F U2 B' D2 R U' L2","bestPrefix":"R' B L'","wallSec":281.2,"probeBound":810000}
+=== i008 17 2 2000 forward 2026-11-30T09:39:14Z ===
+plen=1: tried=18 hitsThisLen=0 best=- wall=17.9s
+plen=2: tried=288 hitsThisLen=0 best=- wall=184.9s
+{"id":"i008","mode":"forward","target":17,"baseLen":19,"minPLen":1,"maxPLen":2,"budget":2000,"tried":288,"hits":0,"bestLen":null,"best":null,"bestPrefix":null,"wallSec":184.9,"probeBound":576000}
+=== i008 17 3 200 forward 3 2026-11-30T09:42:21Z ===
+plen=3: tried=4050 hitsThisLen=0 best=- wall=238.6s
+{"id":"i008","mode":"forward","target":17,"baseLen":19,"minPLen":3,"maxPLen":3,"budget":200,"tried":4050,"hits":0,"bestLen":null,"best":null,"bestPrefix":null,"wallSec":238.6,"probeBound":810000}
+=== i009 17 2 2000 forward 2026-11-30T09:46:23Z ===
+plen=1: tried=18 hitsThisLen=0 best=- wall=14.3s
+plen=2: tried=288 hitsThisLen=0 best=- wall=166.6s
+{"id":"i009","mode":"forward","target":17,"baseLen":18,"minPLen":1,"maxPLen":2,"budget":2000,"tried":288,"hits":0,"bestLen":null,"best":null,"bestPrefix":null,"wallSec":166.6,"probeBound":576000}
+=== i009 17 3 200 forward 3 2026-11-30T09:49:11Z ===
+plen=3: tried=4050 hitsThisLen=0 best=- wall=280.2s
+{"id":"i009","mode":"forward","target":17,"baseLen":18,"minPLen":3,"maxPLen":3,"budget":200,"tried":4050,"hits":0,"bestLen":null,"best":null,"bestPrefix":null,"wallSec":280.2,"probeBound":810000}
+=== i008 18 2 2000 inverse 2026-11-30T09:53:54Z ===
+  HIT plen=1 prefix=[F] rest=[B' L' R2 B' U2 L2 B F' U B D B D U R F2] total=17 (tried=7, 3.198s)
+plen=1: tried=18 hitsThisLen=2 best=17 wall=6.8s
+plen=2: tried=288 hitsThisLen=11 best=17 wall=61.3s
+{"id":"i008","mode":"inverse","target":18,"baseLen":19,"minPLen":1,"maxPLen":2,"budget":2000,"tried":288,"hits":13,"bestLen":17,"best":"F2 R' U' D' B' D' B' U' F B' L2 U2 B R2 L B F'","bestPrefix":"F","wallSec":61.3,"probeBound":576000}
+=== i009 17 2 2000 inverse 2026-11-30T09:54:56Z ===
+plen=1: tried=18 hitsThisLen=0 best=- wall=4.7s
+plen=2: tried=288 hitsThisLen=0 best=- wall=129.9s
+{"id":"i009","mode":"inverse","target":17,"baseLen":18,"minPLen":1,"maxPLen":2,"budget":2000,"tried":288,"hits":0,"bestLen":null,"best":null,"bestPrefix":null,"wallSec":129.9,"probeBound":576000}
+=== i008 17 2 2000 inverse 2026-11-30T09:57:07Z ===
+  HIT plen=1 prefix=[F] rest=[B' L' R2 B' U2 L2 B F' U B D B D U R F2] total=17 (tried=7, 2.228s)
+plen=1: tried=18 hitsThisLen=2 best=17 wall=6.6s
+plen=2: tried=288 hitsThisLen=2 best=17 wall=76.7s
+{"id":"i008","mode":"inverse","target":17,"baseLen":19,"minPLen":1,"maxPLen":2,"budget":2000,"tried":288,"hits":4,"bestLen":17,"best":"F2 R' U' D' B' D' B' U' F B' L2 U2 B R2 L B F'","bestPrefix":"F","wallSec":76.7,"probeBound":576000}
+=== i009 16 2 2000 forward 2026-11-30T09:58:25Z ===
+plen=1: tried=18 hitsThisLen=0 best=- wall=7.0s
+plen=2: tried=288 hitsThisLen=0 best=- wall=121.1s
+{"id":"i009","mode":"forward","target":16,"baseLen":18,"minPLen":1,"maxPLen":2,"budget":2000,"tried":288,"hits":0,"bestLen":null,"best":null,"bestPrefix":null,"wallSec":121.1,"probeBound":576000}
+=== SWEEP DONE 2026-11-30T10:00:26Z ===

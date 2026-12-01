@@ -1,0 +1,5 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+i008_17: moves=17 kitSolved=true checkerValid=true checkerPoints=822.84 :: F2 R' U' D' B' D' B' U' F B' L2 U2 B R2 L B F'
+i008_18_fwd3: moves=18 kitSolved=true checkerValid=true checkerPoints=755.56 :: R' B L' B2 D L2 U L2 F2 D' L F U2 B' D2 R U' L2
+Route C baseline: 823193 moves [16,17,16,15,17,16,16,19,18,17]
+D2 candidate:     835615 moves [16,17,16,15,17,16,16,17,18,17] (i008 19->17 = +12422)

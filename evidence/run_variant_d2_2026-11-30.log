@@ -1,0 +1,7 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+## D2 candidate dir (Route C + Stage4) (nodes=20000000)
+scores: 835615, 835615 (mean 835615, range 0)
+wall ms: 38763, 28088 (mean 33426)
+moves: [16, 17, 16, 15, 17, 16, 16, 17, 18, 17]  points: [813, 823, 813, 897, 909, 813, 813, 823, 832, 823]
+deterministic across 2 runs: YES
