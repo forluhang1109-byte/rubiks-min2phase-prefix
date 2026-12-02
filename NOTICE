@@ -35,7 +35,11 @@ min2phase.js (https://github.com/cs0x7f/min2phase.js)
   licence    Dual-licensed "(MIT or GPL-3.0)" (package.json SPDX expression, upstream repo).
              This entry uses the MIT option.
   copyright  Copyright (c) 2023 Chen Shuang
-  used       min2phase.js, verbatim, as the search core (min2phase.js).
+  used       min2phase.js, modified, as the search core (min2phase.js).
+             Modification: the three phase-1 pruning tables are additionally
+             unpacked to pre-clamped Uint8Array after the final table build
+             (buildUnpackedPrun); the packed tables, the N_SIZE sentinel and
+             the search logic are untouched.
              Upstream commit 0ba83a6177d816f72af1a45c9015349da597456a (2024-06-01);
              file SHA-256 d2290b47ccf0619ac9937d404ad2762eb0b9306d55a44b95be2f5a770a7ed550.
              No modifications: the file is used exactly as published.

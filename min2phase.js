@@ -502,30 +502,23 @@ var min2phase = (function() {
 	}
 	CoordCube.prototype.calcPruning = function(isPhase1) {
 		this.prun = Math.max(
-			getPruningMax(SliceTwstPrunMax, SliceTwstPrun,
-				(this.twst >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.twst & 7]),
-			getPruningMax(SliceFlipPrunMax, SliceFlipPrun,
-				(this.flip >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.flip & 7]),
-			USE_CONJ_PRUN ? getPruningMax(TwstFlipPrunMax, TwstFlipPrun,
-				(this.twstc >> 3) << 11 | FlipS2RF[this.flipc ^ (this.twstc & 7)]) : 0,
-			USE_TWST_FLIP_PRUN ? getPruningMax(TwstFlipPrunMax, TwstFlipPrun,
-				(this.twst >> 3) << 11 | FlipS2RF[this.flip ^ (this.twst & 7)]) : 0
+			prunST((this.twst >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.twst & 7]),
+			prunSF((this.flip >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.flip & 7]),
+			USE_CONJ_PRUN ? prunTF((this.twstc >> 3) << 11 | FlipS2RF[this.flipc ^ (this.twstc & 7)]) : 0,
+			USE_TWST_FLIP_PRUN ? prunTF((this.twst >> 3) << 11 | FlipS2RF[this.flip ^ (this.twst & 7)]) : 0
 		);
 	}
 	CoordCube.prototype.setWithPrun = function(cc, depth) {
 		this.twst = cc.getTwstSym();
 		this.flip = cc.getFlipSym();
-		this.prun = USE_TWST_FLIP_PRUN ? getPruningMax(TwstFlipPrunMax, TwstFlipPrun,
-			(this.twst >> 3) << 11 | FlipS2RF[this.flip ^ (this.twst & 7)]) : 0;
+		this.prun = USE_TWST_FLIP_PRUN ? prunTF((this.twst >> 3) << 11 | FlipS2RF[this.flip ^ (this.twst & 7)]) : 0;
 		if (this.prun > depth) {
 			return false;
 		}
 		this.slice = cc.getSlice();
 		this.prun = Math.max(this.prun,
-			getPruningMax(SliceTwstPrunMax, SliceTwstPrun,
-				(this.twst >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.twst & 7]),
-			getPruningMax(SliceFlipPrunMax, SliceFlipPrun,
-				(this.flip >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.flip & 7]));
+			prunST((this.twst >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.twst & 7]),
+			prunSF((this.flip >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.flip & 7]));
 		if (this.prun > depth) {
 			return false;
 		}
@@ -536,8 +529,7 @@ var min2phase = (function() {
 			this.twstc = pc.getTwstSym();
 			this.flipc = pc.getFlipSym();
 			this.prun = Math.max(this.prun,
-				getPruningMax(TwstFlipPrunMax, TwstFlipPrun,
-					(this.twstc >> 3) << 11 | FlipS2RF[this.flipc ^ (this.twstc & 7)]));
+				prunTF((this.twstc >> 3) << 11 | FlipS2RF[this.flipc ^ (this.twstc & 7)]));
 		}
 		return this.prun <= depth;
 	}
@@ -546,20 +538,16 @@ var min2phase = (function() {
 		this.flip = FlipMove[(cc.flip >> 3) * N_MOVES + Sym8Move[m << 3 | cc.flip & 7]] ^ (cc.flip & 7);
 		this.twst = TwstMove[(cc.twst >> 3) * N_MOVES + Sym8Move[m << 3 | cc.twst & 7]] ^ (cc.twst & 7);
 		this.prun = Math.max(
-			getPruningMax(SliceTwstPrunMax, SliceTwstPrun,
-				(this.twst >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.twst & 7]),
-			getPruningMax(SliceFlipPrunMax, SliceFlipPrun,
-				(this.flip >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.flip & 7]),
-			USE_TWST_FLIP_PRUN ? getPruningMax(TwstFlipPrunMax, TwstFlipPrun,
-				(this.twst >> 3) << 11 | FlipS2RF[this.flip ^ (this.twst & 7)]) : 0);
+			prunST((this.twst >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.twst & 7]),
+			prunSF((this.flip >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.flip & 7]),
+			USE_TWST_FLIP_PRUN ? prunTF((this.twst >> 3) << 11 | FlipS2RF[this.flip ^ (this.twst & 7)]) : 0);
 		return this.prun;
 	}
 	CoordCube.prototype.doMovePrunConj = function(cc, m) {
 		m = SymMove[3][m];
 		this.flipc = FlipMove[(cc.flipc >> 3) * N_MOVES + Sym8Move[m << 3 | cc.flipc & 7]] ^ (cc.flipc & 7);
 		this.twstc = TwstMove[(cc.twstc >> 3) * N_MOVES + Sym8Move[m << 3 | cc.twstc & 7]] ^ (cc.twstc & 7);
-		return getPruningMax(TwstFlipPrunMax, TwstFlipPrun,
-			(this.twstc >> 3) << 11 | FlipS2RF[this.flipc ^ (this.twstc & 7)]);
+		return prunTF((this.twstc >> 3) << 11 | FlipS2RF[this.flipc ^ (this.twstc & 7)]);
 	}
 	Search.prototype.solution = function(facelets, maxDepth, probeMax, probeMin, verbose, firstAxisFilter, lastAxisFilter) {
 		initPrunTables();
@@ -956,6 +944,19 @@ var min2phase = (function() {
 	var SliceTwstPrun = [];
 	var SliceFlipPrun = [];
 	var TwstFlipPrun = [];
+	// Unpacked, pre-clamped phase-1 pruning tables (optimization 1, 2026-12-01).
+	// Built once by buildUnpackedPrun(), strictly after the packed tables are
+	// fully built (InitPrunProgress >= 54). Each entry is Math.min(Max, nibble),
+	// so a lookup is a single Uint8Array read instead of shift+mask+Math.min.
+	// The packed tables and the N_SIZE sentinel nibble are never written.
+	var SliceTwstPrunU8 = null;
+	var SliceFlipPrunU8 = null;
+	var TwstFlipPrunU8 = null;
+	// Phase-1 lookups: unpacked read when available, packed getPruningMax
+	// fallback while tables are still building (incremental solve() path).
+	function prunST(idx) { return SliceTwstPrunU8 ? SliceTwstPrunU8[idx] : getPruningMax(SliceTwstPrunMax, SliceTwstPrun, idx); }
+	function prunSF(idx) { return SliceFlipPrunU8 ? SliceFlipPrunU8[idx] : getPruningMax(SliceFlipPrunMax, SliceFlipPrun, idx); }
+	function prunTF(idx) { return TwstFlipPrunU8 ? TwstFlipPrunU8[idx] : getPruningMax(TwstFlipPrunMax, TwstFlipPrun, idx); }
 
 	//phase2
 	var CPermMove = [];
@@ -1270,6 +1271,33 @@ var min2phase = (function() {
 		return depth + 1;
 	}
 
+	// Build the unpacked phase-1 pruning tables. Runs at most once, and only
+	// when the packed tables are FULLY built (InitPrunProgress >= 54). Never
+	// call on a partial build: unbuilt nibbles read 0xf, and baking those in
+	// would leave stale (too high) values after the tables deepen. Reads
+	// indices 0..N_SIZE-1 only; the N_SIZE sentinel nibble is never touched.
+	function buildUnpackedPrun() {
+		if (SliceTwstPrunU8 !== null || SliceFlipPrunU8 !== null || TwstFlipPrunU8 !== null) {
+			return;
+		}
+		if (InitPrunProgress < 54) {
+			return;
+		}
+		var i;
+		SliceTwstPrunU8 = new Uint8Array(N_SLICE * N_TWST_SYM);
+		for (i = 0; i < SliceTwstPrunU8.length; i++) {
+			SliceTwstPrunU8[i] = Math.min(SliceTwstPrunMax, getPruning(SliceTwstPrun, i));
+		}
+		SliceFlipPrunU8 = new Uint8Array(N_SLICE * N_FLIP_SYM);
+		for (i = 0; i < SliceFlipPrunU8.length; i++) {
+			SliceFlipPrunU8[i] = Math.min(SliceFlipPrunMax, getPruning(SliceFlipPrun, i));
+		}
+		TwstFlipPrunU8 = new Uint8Array(N_FLIP * N_TWST_SYM);
+		for (i = 0; i < TwstFlipPrunU8.length; i++) {
+			TwstFlipPrunU8[i] = Math.min(TwstFlipPrunMax, getPruning(TwstFlipPrun, i));
+		}
+	}
+
 	function doInitPrunTables(targetProgress) {
 		if (USE_TWST_FLIP_PRUN) {
 			TwstFlipPrunMax = initRawSymPrun(
@@ -1322,6 +1350,7 @@ var min2phase = (function() {
 		} else if (InitPrunProgress < 54) {
 			doInitPrunTables(InitPrunProgress);
 		} else {
+			buildUnpackedPrun();
 			return true;
 		}
 		return false;
@@ -1389,6 +1418,7 @@ var min2phase = (function() {
 		initFull: function() {
 			PARTIAL_INIT_LEVEL = 0;
 			initPrunTables();
+			buildUnpackedPrun();
 		},
 		INVERSE_SOLUTION: INVERSE_SOLUTION
 	}

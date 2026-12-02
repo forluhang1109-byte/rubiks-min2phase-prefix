@@ -16,13 +16,17 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { Cube, moveName } from './cube.mjs';
-import { solveCubeM2P, parseSolution } from './solver_m2p.mjs';
-import { solveCube as solveCubeV1 } from './solver.mjs';
+import { solveCubeM2P, parseSolution, fallbackV1 } from './solver_m2p.mjs';
+import { beginBatch, canSpend, charge, getSpent, TWO_STEP_FULL_COST } from './budget.mjs';
 
 const require = createRequire(import.meta.url);
 const min2phase = require('./min2phase.js');
 
 const FACES = 'URFDLB';
+// A caught value is arbitrary (it can be null/undefined, not only Error):
+// never read .message on it directly — a throwing diagnostic inside a
+// catch would kill the recovery the catch exists for (GPT harden review).
+const errMsg = (e) => (e instanceof Error ? e.message : String(e));
 const faceOf = (m) => (m / 3) | 0;
 const invMove = (m) => faceOf(m) * 3 + (m % 3 === 1 ? 1 : m % 3 === 0 ? 2 : 0);
 
@@ -58,16 +62,22 @@ const PREFIX2 = prefixesOfLen(2);
 // Try every prefix of length plen on one root (forward or inverse cube).
 // Returns the first verified solution shorter than bestLen, or null.
 // Fixed prefix order, fixed probe budget: deterministic.
-function scanRoot(cube, rootCube, mode, plen, target, budget, bestLen) {
+// Direction 1: each prefix call costs `budget` probes from the shared
+// batch budget; when it no longer fits after reserving stage 1+2 for the
+// cubes still to come, the scan stops and the incumbent is kept.
+function scanRoot(cube, rootCube, mode, plen, target, budget, bestLen, cubesLeft) {
   const prefs = plen === 1 ? PREFIX1 : PREFIX2;
   for (const p of prefs) {
+    if (!canSpend(budget, cubesLeft)) return null;
     const pc = new Cube(rootCube).apply(p);
     let text;
+    const search = new min2phase.Search();
     try {
-      const search = new min2phase.Search();
       text = search.solution(pc.toFacelets(), target - plen, budget, budget, 0);
     } catch {
-      continue;
+      text = null;
+    } finally {
+      charge(search.probe);
     }
     if (typeof text !== 'string' || text.startsWith('Error')) continue;
     const q = parseSolution(text);
@@ -80,16 +90,23 @@ function scanRoot(cube, rootCube, mode, plen, target, budget, bestLen) {
   return null;
 }
 
-export function solveCubeD2(cubeTxt) {
+export function solveCubeD2(cubeTxt, opts = {}) {
+  const cubesLeft = opts.cubesLeft ?? 0;
   const cube = Cube.fromFacelets(cubeTxt);
   if (cube === null) throw new Error('cube.txt names no cube');
   let best;
   try {
-    best = solveCubeM2P(cubeTxt, {});
+    best = solveCubeM2P(cubeTxt, { cubesLeft });
   } catch {
-    return solveCubeV1(cubeTxt, {}).moves;
+    // No verified incumbent: rethrow — the single verified V1 fallback lives
+    // in solveCube() (outermost wrapper), so V1 is tried once, verified, and
+    // never retried by multiple layers (GPT review §5b).
+    throw new Error('route C failed; no verified incumbent');
   }
-  if (!best || best.length === 0) return solveCubeV1(cubeTxt, {}).moves;
+  if (best === null) throw new Error('route C returned no solution');
+  // best.length === 0 is the already-solved input (solveCubeM2P returns []
+  // there); 0 moves is the legal answer, not a reason to call V1.
+  if (best.length === 0) return [];
   if (best.length < STAGE4.triggerMoves) return best;
 
   const invRoot = invertCube(cube);
@@ -109,18 +126,21 @@ export function solveCubeD2(cubeTxt) {
       rounds++;
       const target = best.length - 1;
       for (const [mode, root] of [['inverse', invRoot], ['forward', cube]]) {
-        const hit = scanRoot(cube, root, mode, 1, target, STAGE4.prefixBudget, best.length);
+        const hit = scanRoot(cube, root, mode, 1, target, STAGE4.prefixBudget, best.length, cubesLeft);
         if (hit !== null) { best = hit; improved = true; break; }
       }
     }
     // One expensive 2-step inverse round, only for cubes still >= 19.
-    if (best.length >= STAGE4.plen2Moves) {
-      const hit = scanRoot(cube, invRoot, 'inverse', 2, best.length - 1, STAGE4.prefixBudget, best.length);
+    // Direction 1: it is the first thing cut — it runs only if its full
+    // worst-case cost (270 prefixes x 500 probes) fits the shared budget
+    // after reserving stage 1+2 for the cubes still to come.
+    if (best.length >= STAGE4.plen2Moves && canSpend(TWO_STEP_FULL_COST, cubesLeft)) {
+      const hit = scanRoot(cube, invRoot, 'inverse', 2, best.length - 1, STAGE4.prefixBudget, best.length, cubesLeft);
       if (hit !== null) {
         best = hit;
         const target = best.length - 1;
         for (const [mode, root] of [['inverse', invRoot], ['forward', cube]]) {
-          const h2 = scanRoot(cube, root, mode, 1, target, STAGE4.prefixBudget, best.length);
+          const h2 = scanRoot(cube, root, mode, 1, target, STAGE4.prefixBudget, best.length, cubesLeft);
           if (h2 !== null) { best = h2; break; }
         }
       }
@@ -131,36 +151,64 @@ export function solveCubeD2(cubeTxt) {
   return best;
 }
 
-export function solveCube(cubeTxt) {
+export function solveCube(cubeTxt, opts = {}) {
   try {
-    const moves = solveCubeD2(cubeTxt);
-    if (moves && moves.length > 0) return { moves };
+    const moves = solveCubeD2(cubeTxt, opts);
+    if (moves) return { moves }; // [] is a legal answer (already-solved input)
   } catch (e) {
-    console.error(`D2 solver failed (${e.message}); falling back to V1`);
+    console.error(`D2 solver failed (${errMsg(e)}); falling back to V1`);
   }
-  return solveCubeV1(cubeTxt, {});
+  // Single verified V1 fallback for this cube: tried once, verified against
+  // the kit Cube model; null means V1 threw or its moves did not verify.
+  const fb = fallbackV1(cubeTxt);
+  if (fb !== null) return { moves: fb };
+  throw new Error('D2 and V1 both failed; no solution for this cube');
 }
 
 export function runMain() {
   const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
   const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-  min2phase.initFull();
-  for (const id of readdirSync(I).sort()) {
-    let st;
-    try {
-      st = statSync(join(I, id));
-    } catch {
-      continue;
-    }
-    if (!st.isDirectory()) continue;
-    const cubeTxt = readFileSync(join(I, id, 'cube.txt'), 'utf8').trim();
+  // Record whether eager init succeeded. If it failed, the core tables may
+  // be only partially built and lazy init is not guaranteed to repair them
+  // (GPT harden review) — so no cube is ever sent through the core in this
+  // batch; each readable cube goes straight to the verified V1 fallback.
+  let eagerInitOk = false;
+  try {
+    min2phase.initFull();
+    eagerInitOk = true;
+  } catch (e) {
+    console.error(`initFull failed (${errMsg(e)}); continuing per-cube via verified V1 fallback`);
+  }
+  const ids = readdirSync(I).sort().filter((id) => {
+    try { return statSync(join(I, id)).isDirectory(); } catch { return false; }
+  });
+  // Direction 1: one shared probe budget for the whole batch (see budget.mjs).
+  beginBatch(ids.length);
+  ids.forEach((id, idx) => {
+    // A missing/unreadable cube.txt must not abort the batch: isolate it to
+    // this cube (blank solution, 0 points for that cube) and keep going.
     let moves = null;
     try {
-      ({ moves } = solveCube(cubeTxt));
+      const cubeTxt = readFileSync(join(I, id, 'cube.txt'), 'utf8').trim();
+      if (eagerInitOk) {
+        ({ moves } = solveCube(cubeTxt, { cubesLeft: ids.length - 1 - idx }));
+      } else {
+        // Eager init failed: core state may be partial — never touch it.
+        // fallbackV1 returns null on failure, which the existing output
+        // handling below turns into a blank solution for this cube only.
+        moves = fallbackV1(cubeTxt);
+      }
     } catch (e) {
-      console.error(`${id}: ${e.message}`);
+      console.error(`${id}: ${errMsg(e)}`);
     }
-    mkdirSync(join(O, id), { recursive: true });
-    writeFileSync(join(O, id, 'solution.txt'), (moves ?? []).map(moveName).join(' ') + '\n');
+    try {
+      mkdirSync(join(O, id), { recursive: true });
+      writeFileSync(join(O, id, 'solution.txt'), (moves ?? []).map(moveName).join(' ') + '\n');
+    } catch (e) {
+      console.error(`${id}: cannot write solution (${errMsg(e)})`);
+    }
+  });
+  if (process.env.DIRECTION1_DEBUG) {
+    console.error(`direction1: total probes spent ${getSpent()}`);
   }
 }
